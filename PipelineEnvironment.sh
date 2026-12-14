@@ -6,7 +6,7 @@
 export EDITOR=/usr/bin/nano
 
 #location where the pipeline is living. Will have SCRIPTS, ATLAS, 'PROJECTS_DIR', Scans
-export PROJECTS_HOME=/data/nil-bluearc/vlassenko/Pipeline
+export PIPELINE_HOME=/data/nil-bluearc/vlassenko/Pipeline
 
 #location of your scratch space. Usually a high speed storage area that
 #	is used to store files that can be easily regenerated via the pipeline.
@@ -31,10 +31,10 @@ export SCRATCH=/data/vglab/data2/temp
 export PROJECTS_DIR="Projects"
 
 #path to 711-2* atlases
-export REFDIR=${PROJECTS_HOME}/ATLAS/REFDIR
+export REFDIR=${PIPELINE_HOME}/ATLAS/REFDIR
 
 #Path to the Processing Pipeline Scripts
-export PP_SCRIPTS=${PROJECTS_HOME}/SCRIPTS
+export PP_SCRIPTS=${PIPELINE_HOME}/SCRIPTS
 
 #set where workbench is installed. At one time it was called caret, history is fun.
 #adjudicate between debian and rhel versions of workbench.

@@ -6,7 +6,7 @@
 setenv EDITOR   /usr/bin/nano
 
 #location where the pipeline is living. Will have SCRIPTS, ATLAS, 'PROJECTS_DIR', Scans
-setenv PROJECTS_HOME /data/nil-bluearc/vlassenko/Pipeline
+setenv PIPELINE_HOME /data/nil-bluearc/vlassenko/Pipeline
 
 #location of your scratch space. Usually a high speed storage area that
 #	is used to store files that can be easily regenerated via the pipeline.
@@ -31,10 +31,10 @@ setenv SCRATCH /data/vglab/data2/temp
 setenv PROJECTS_DIR "Projects"
 
 #path to 711-2* atlases
-setenv REFDIR /data/nil-bluearc/vlassenko/Pipeline/ATLAS/REFDIR
+setenv REFDIR ${PROJECTS_HOME}/ATLAS/REFDIR
 
 #Path to the Processing Pipeline Scripts
-setenv PP_SCRIPTS /data/nil-bluearc/vlassenko/Pipeline/SCRIPTS
+setenv PP_SCRIPTS ${PROJECTS_HOME}/SCRIPTS
 
 #set where workbench is installed. At one time it was called caret, history is fun.
 #adjudicate between debian and rhel versions of workbench.
