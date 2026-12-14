@@ -51,7 +51,7 @@ if(! $?ME_ScanSets) then
 endif
 
 if(! $?ME_reg) then
-	set ME_reg = 1	#weighted mean
+	set ME_reg = 2	#1 - weighted mean, 2 - curve fit (more forgiving)
 endif
 ################################
 # fcMRI preprocessing parameters

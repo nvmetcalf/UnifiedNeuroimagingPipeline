@@ -126,57 +126,65 @@ pushd ${SubjectHome}/Anatomical/Volume/T1
 
  	if($target != "") then
 		@ i = 1
-		set CostFunctions = (corratio mutualinfo)
-		while($i <= $#CostFunctions)
+		set CostFunctions = (corratio mutualinfo normmi)
+		set FoundReg = 0
+		foreach InputImage(".nii.gz" "_brain.nii.gz")
+			while($i <= $#CostFunctions)
 
-			set costfunction = $CostFunctions[$i]
-
-			if(`diff ${patid}_T1.nii.gz ${target}.nii.gz` != "") then
-				#register the T1 brain to the atlas brain
-				flirt -in ${patid}_T1_brain_restore.nii.gz -ref ${target}_brain -omat ${patid}_T1_to_${AtlasName}.mat -out ${patid}_T1_111.nii -interp spline -cost $costfunction -searchcost $costfunction
-				if($status) then
-					echo "SCRIPT: $0 : 00009 : Failed to linearly register T1 to atlas."
-					exit 1
-				endif
-			else
-				cp $PP_SCRIPTS/Registration/identity.mat ${patid}_T1_to_${AtlasName}.mat
-				flirt -in ${patid}_T1_brain_restore.nii.gz -ref ${target}_brain -out ${patid}_T1_111.nii -interp spline -init ${patid}_T1_to_${AtlasName}.mat -applyxfm
-				if($status) exit 1
-			endif
-
-			flirt -in ${patid}_T1_brain_mask.nii.gz -ref ${target}_brain -init ${patid}_T1_to_${AtlasName}.mat -out ${patid}_used_voxels -interp nearestneighbour -applyxfm
-			if($status) exit 1
-
-			if(-e ${target}.nii) then
-				set target_extension = "nii"
-			else
-				set target_extension = "nii.gz"
-			endif
-
-			rm -f temp.txt ${SubjectHome}/Anatomical/Volume/T1/${patid}_used_voxels.nii.gz
-
-			#see if we want to check how far a voxel displaces
-			if($MaximumRegDisplacement == 0) then
-				set MaximumRegDisplacement = `fslinfo ${patid}_T1.nii.gz | grep pixdim | awk '{print $2 * 1.25}' | sort -u | tail -1`
-			endif
-
-			flirt -in ${target}_brain -ref ${patid}_T1_brain_restore.nii.gz -omat ${AtlasName}_to_${patid}_T1_rev.mat  -cost $costfunction -searchcost $costfunction
-			if($status) exit 1
-
-			set Displacement = `$PP_SCRIPTS/Utilities/IsRegStable.csh ${patid}_T1_brain_restore ${target} ${patid}_T1_to_${AtlasName}.mat ${AtlasName}_to_${patid}_T1_rev.mat 0 50 0`
-			decho "2 way registration displacement: $Displacement" registration_displacement.txt
-
-			if(! `$PP_SCRIPTS/Utilities/IsRegStable.csh ${patid}_T1_brain_restore ${target} ${patid}_T1_to_${AtlasName}.mat ${AtlasName}_to_${patid}_T1_rev.mat 0 50 0 $MaximumRegDisplacement`) then
-				if($i <= $#CostFunctions) then
-					echo "SCRIPT: $0 : 00010 : 	Warning: Registration from T1 to $AtlasName and $AtlasName to T1 has a displacement of "$Displacement". Trying next cost function."
-					@ i++
-					continue
+				set costfunction = $CostFunctions[$i]
+				
+				if(`diff ${patid}_T1${InputImage} ${target}${InputImage}` != "") then
+					#register the T1 brain to the atlas brain
+					flirt -in ${patid}_T1${InputImage} -ref ${target}${InputImage} -omat ${patid}_T1_to_${AtlasName}.mat -out ${patid}_T1_111.nii -interp spline -cost $costfunction -searchcost $costfunction
+					if($status) then
+						echo "SCRIPT: $0 : 00009 : Failed to linearly register T1 to atlas."
+						exit 1
+					endif
 				else
-					echo "SCRIPT: $0 : 00010 : 	Error: Registration from T1 to $AtlasName and $AtlasName to T1 has a displacement of "$Displacement
-					exit 1
+					cp $PP_SCRIPTS/Registration/identity.mat ${patid}_T1_to_${AtlasName}.mat
+					flirt -in ${patid}_T1${InputImage}.nii.gz -ref ${target}${InputImage} -out ${patid}_T1_111.nii -interp spline -init ${patid}_T1_to_${AtlasName}.mat -applyxfm
+					if($status) exit 1
 				endif
+
+				flirt -in ${patid}_T1_brain_mask.nii.gz -ref ${target}_brain -init ${patid}_T1_to_${AtlasName}.mat -out ${patid}_used_voxels -interp nearestneighbour -applyxfm
+				if($status) exit 1
+
+				if(-e ${target}.nii) then
+					set target_extension = "nii"
+				else
+					set target_extension = "nii.gz"
+				endif
+
+				rm -f temp.txt ${SubjectHome}/Anatomical/Volume/T1/${patid}_used_voxels.nii.gz
+
+				#see if we want to check how far a voxel displaces
+				if($MaximumRegDisplacement == 0) then
+					set MaximumRegDisplacement = `fslinfo ${patid}_T1.nii.gz | grep pixdim | awk '{print $2 * 1.25}' | sort -u | tail -1`
+				endif
+
+				flirt -in ${target}${InputImage} -ref ${patid}_T1${InputImage} -omat ${AtlasName}_to_${patid}_T1_rev.mat  -cost $costfunction -searchcost $costfunction
+				if($status) exit 1
+
+				set Displacement = `$PP_SCRIPTS/Utilities/IsRegStable.csh ${patid}_T1_brain_restore ${target} ${patid}_T1_to_${AtlasName}.mat ${AtlasName}_to_${patid}_T1_rev.mat 0 50 0`
+				decho "2 way registration displacement: $Displacement" registration_displacement.txt
+
+				if(! `$PP_SCRIPTS/Utilities/IsRegStable.csh ${patid}_T1_brain_restore ${target} ${patid}_T1_to_${AtlasName}.mat ${AtlasName}_to_${patid}_T1_rev.mat 0 50 0 $MaximumRegDisplacement`) then
+					if($i <= $#CostFunctions) then
+						echo "SCRIPT: $0 : 00010 : 	Warning: Registration from T1 to $AtlasName and $AtlasName to T1 has a displacement of "$Displacement". Trying next cost function."
+						@ i++
+						continue
+					else
+						echo "SCRIPT: $0 : 00010 : 	Error: Registration from T1 to $AtlasName and $AtlasName to T1 has a displacement of "$Displacement
+						exit 1
+					endif
+				else
+					set FoundReg = 1
+					break
+				endif
+			end
+			if($FoundReg) then
+				break
 			endif
-			break
 		end
 
 		flirt -in ${patid}_T1.nii.gz -ref ${target} -init ${patid}_T1_to_${AtlasName}.mat -applyxfm -out ${patid}_T1_111.nii -interp spline
