@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "crop_img"
 version = "0.1.0"
 description = "Crop a 4D NIfTI image to a 3D mask's bounding box, with FSL-compatible linear transforms between the cropped and uncropped spaces."
-requires-python = ">=3.9"
+requires-python = ">=3.8"
 dependencies = [
     "numpy",
     "nibabel",
