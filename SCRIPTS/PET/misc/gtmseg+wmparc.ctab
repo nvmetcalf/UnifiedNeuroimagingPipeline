@@ -54,6 +54,8 @@
 255  CC_Anterior                       0   0 255    0   3
 257  CSF-ExtraCerebral                60  60  60    0   4
 258  Head-ExtraCerebral              150 150 200    0   5
+902  Artery                          204   0   0  255   5
+914  Vein                              0  84 255  255   4
 1001  ctx-lh-bankssts                  25 100  40    0   1
 1002  ctx-lh-caudalanteriorcingulate  125 100 160    0   1
 1003  ctx-lh-caudalmiddlefrontal      100  25   0    0   1

@@ -148,7 +148,11 @@ def main():
     # Load metadata
     meta = load_json(args.metadata)
 
-    decay_factors = get_required_array(meta, "DecayFactor")
+    try:
+        decay_factors = get_required_array(meta, "DecayFactor")
+    except:
+        decay_factors = get_required_array(meta, "DecayCorrectionFactor")
+
     frame_starts = get_required_array(meta, "FrameTimesStart")
     frame_durations = get_required_array(meta, "FrameDuration")
     frame_reference_times = get_required_array(meta, "FrameReferenceTime")

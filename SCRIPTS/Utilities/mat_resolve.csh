@@ -72,10 +72,10 @@ set echo
 echo "Using $n_procs cores."
 
 #install and update the modules for this script
-pip install -e $PP_SCRIPTS/python3/crop_img
+pip install $PP_SCRIPTS/python3/crop_img
 if($status) exit 1
 
-pip install -e $PP_SCRIPTS/python3/mat_resolve
+pip install $PP_SCRIPTS/python3/mat_resolve
 if($status) exit 1
 
 # Make output directory if necessary
@@ -101,7 +101,7 @@ set crop_root = $out_dir/${pet_img:t:r:r}_crop/${pet_img:t:r:r}
 if ( ! -d $crop_root:h ) mkdir $crop_root:h
 set pet_cropped = ${crop_root}_cropped.nii.gz
 if ( ! -e $pet_cropped || $force == 1 ) then
-    crop_img $pet_img $pet_mask --pad 10 --out $crop_root
+    $PP_SCRIPTS/Utilities/crop_img $pet_img $pet_mask --pad 10 --out $crop_root
     if ( $status != 0 ) exit 1
 endif
 
@@ -113,7 +113,7 @@ if(! $ignore_json) then
 	set json_flag = " --skip-before auto --fwhm 3 --bids-json $pet_json --bolus-threshold 100"
 endif
 
-mat_resolve_pairwise $pet_cropped \
+$PP_SCRIPTS/Utilities/mat_resolve_pairwise $pet_cropped \
                          $pair_dir \
 						 $json_flag \
                          --workers $n_procs
@@ -128,7 +128,7 @@ if(! $ignore_json) then
     set skip_before = " --skip-before "`$PP_SCRIPTS/etc/jq .skip_before  $pair_dir/bolus_onset.json`
 endif
 
-mat_resolve $pair_dir \
+$PP_SCRIPTS/Utilities/mat_resolve $pair_dir \
                 ${pet_img:t:r:r}_resolved \
                 --output-dir $resolve_dir \
                 --qc-report \
