@@ -235,7 +235,7 @@ foreach Modality(FDG H2O O2 CO PIB TAU FBX)
 					endif
 
 					if($MaximumRegDisplacement == 0) then
-						set MaximumRegDisplacement = `fslinfo ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] | grep pixdim | head -3 | awk '{print $2 * 2.5}' | sort -u | tail -1`
+						set MaximumRegDisplacement = `fslinfo ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] | grep pixdim | head -3 | awk '{print $2 * 1.5}' | sort -u | tail -1`
 					endif
 					echo "Maximum Displacement: $MaximumRegDisplacement"
 
@@ -252,7 +252,7 @@ foreach Modality(FDG H2O O2 CO PIB TAU FBX)
 					endif
 					
 					#try brain extracted and whole image
-					foreach image("_sm"${SmoothingFWHM}) #"_sm"${SmoothingFWHM}_brain 
+					foreach image("_sm"${SmoothingFWHM} "_sm"${SmoothingFWHM}_brain )
 						
 						#create the initial A -> B registration
 						if(`echo $image | grep brain` != "") then
@@ -269,11 +269,12 @@ foreach Modality(FDG H2O O2 CO PIB TAU FBX)
 						if($status) exit 1
 							
 						set Displacement = `$PP_SCRIPTS/Utilities/IsRegStable.csh ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] ${TargetHome}/Anatomical/Volume/$RegChain[$j]/${TargetPatid}_$RegChain[$j] ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j].mat ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${TargetPatid}_$RegChain[$j]"_to_"${patid}_$RegChain[$i]"_rev.mat" 0 50 0`
-						decho "2 way registration displacement: $Displacement" ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${patid}_$RegChain[$j]_displacement.txt
+						decho "2 way registration displacement : $image : $Method : $Displacement" ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${patid}_$RegChain[$j]_displacement.txt
 
 						if(! `$PP_SCRIPTS/Utilities/IsRegStable.csh ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] ${TargetHome}/Anatomical/Volume/$RegChain[$j]/${TargetPatid}_$RegChain[$j] ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j].mat ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${TargetPatid}_$RegChain[$j]"_to_"${patid}_$RegChain[$i]"_rev.mat" 0 50 0 $MaximumRegDisplacement`) then
 							set NextLevel = 1
 						else
+							set NextLevel = 0
 							break
 						endif
 					end
@@ -319,22 +320,35 @@ foreach Modality(FDG H2O O2 CO PIB TAU FBX)
 					flirt -in ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] -ref $TargetBrain -out ${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".nii.gz" -init ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat" -applyxfm
 					if($status) exit 1
 					
-					#stack the source and target images
-					fslmerge -t $RegChain[$i]_stack.nii.gz ${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".nii.gz" $TargetBrain
-					if($status) exit 1
-					
-					#make a temporary binary mask for the target
-					fslmaths $TargetBrain -div $TargetBrain temp_target_mask.nii.gz
-					if($status) exit 1
-					
-					$PP_SCRIPTS/Utilities/mat_resolve.csh $RegChain[$i]_stack.nii.gz "none" resolve -no-skip -ignore-json -mask temp_target_mask.nii.gz
-					
-					#take the fully resolved matrix, combine it with the source -> target best guess to create an answer
-					cp ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat" a2b.mat
-					if($status) exit 1
-					
-					convert_xfm -omat ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat" -concat resolve/$RegChain[$i]_stack_resolve/$RegChain[$i]_stack_full_0_to_$RegChain[$i]_stack_resolved_full.mat a2b.mat
-					if($status) exit 1
+					if($?SkipResolve) then
+						#stack the source and target images
+						fslmerge -t $RegChain[$i]_stack.nii.gz ${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".nii.gz" $TargetBrain
+						if($status) exit 1
+						
+						#make a temporary binary mask for the target
+						fslmaths $TargetBrain -div $TargetBrain temp_target_mask.nii.gz
+						if($status) exit 1
+						
+						$PP_SCRIPTS/Utilities/mat_resolve.csh $RegChain[$i]_stack.nii.gz "none" resolve -no-skip -ignore-json -mask temp_target_mask.nii.gz
+						
+						#take the fully resolved matrix, combine it with the source -> target best guess to create an answer
+						cp ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat" a2b.mat
+						if($status) exit 1
+						
+						convert_xfm -omat ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]"_full_resolve.mat" -concat resolve/$RegChain[$i]_stack_resolve/$RegChain[$i]_stack_full_0_to_$RegChain[$i]_stack_resolved_full.mat a2b.mat
+						if($status) exit 1
+						
+						set Displacement = `$PP_SCRIPTS/Utilities/IsRegStable.csh ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] ${TargetHome}/Anatomical/Volume/$RegChain[$j]/${TargetPatid}_$RegChain[$j] ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]"_full_resolve.mat" ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${TargetPatid}_$RegChain[$j]"_to_"${patid}_$RegChain[$i]"_rev.mat" 0 50 0`
+						
+						
+						#add a check to see if the mat_resolve made things worse, happens in a small percentage of participants and modalities
+						if(`$PP_SCRIPTS/Utilities/IsRegStable.csh ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i] ${TargetHome}/Anatomical/Volume/$RegChain[$j]/${TargetPatid}_$RegChain[$j] ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]_full_resolve.mat ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${TargetPatid}_$RegChain[$j]"_to_"${patid}_$RegChain[$i]"_rev.mat" 0 50 0 $MaximumRegDisplacement`) then
+							#the resolve step didn't hurt regarding stability and where things should end up, use this new matrix instead of the previous one
+							mv ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]"_full_resolve.mat" ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat"
+							#output the improved displacement
+							decho "2 way registration displacement : $image : $Method + resolve : $Displacement" ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${patid}_$RegChain[$j]_displacement.txt
+						endif
+					endif
 					
 					#build the list of matrices we will need
 					set RegistrationMats = ($RegistrationMats ${SubjectHome}/Anatomical/Volume/$RegChain[$i]/${patid}_$RegChain[$i]"_to_"${TargetPatid}_$RegChain[$j]".mat")
